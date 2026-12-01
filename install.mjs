@@ -110,7 +110,7 @@ async function download(url, file) {
 
 // The bsdtar that comes with Windows 10+ and macOS reads both .zip and .tar.gz. On Windows, name it by path: a GNU tar
 // earlier on PATH (Git for Windows ships one) reads "C:" as a remote host and cannot open a zip.
-const TAR = IS_WINDOWS ? path.join(process.env.SystemRoot || 'C:\Windows', 'System32', 'tar.exe') : 'tar';
+const TAR = IS_WINDOWS ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
 
 function extract(archive, into) {
   fs.mkdirSync(into, { recursive: true });
