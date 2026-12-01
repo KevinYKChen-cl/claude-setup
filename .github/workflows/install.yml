@@ -1,0 +1,34 @@
+# Run the whole install on Windows and macOS into a test root, so a change that breaks one platform turns this red.
+name: install
+
+on:
+  pull_request:
+    paths: ['install.mjs', 'install.ps1', 'install.sh', 'bin/**', 'skills/**', 'CLAUDE.md', 'scripts/check-install.mjs', '.github/workflows/install.yml']
+  push:
+    branches: [main]
+    paths: ['install.mjs', 'install.ps1', 'install.sh', 'bin/**', 'skills/**', 'CLAUDE.md', 'scripts/check-install.mjs', '.github/workflows/install.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the edited-copy check looks for each installed file in the history
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install into a test root (a pull request is not main, so --allow-unmerged)
+        shell: bash
+        run: node install.mjs --test-root "$RUNNER_TEMP/try" --allow-unmerged
+      - name: Check what was installed
+        shell: bash
+        run: node scripts/check-install.mjs "$RUNNER_TEMP/try"

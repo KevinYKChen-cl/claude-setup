@@ -1,8 +1,8 @@
 # Working in this repo
 
-This repo is the source of my Claude Code setup: `CLAUDE.md`, the skills in `skills/`, and `install.ps1`, which
+This repo is the source of my Claude Code setup: `CLAUDE.md`, the skills in `skills/`, and `install.mjs`, which
 copies them into `~/.claude`. The files in `~/.claude` are installed copies. Change them here, never there:
-`install.ps1` refuses to replace a copy that was edited in place.
+the install refuses to replace a copy that was edited in place.
 
 ## Changing anything
 
@@ -12,7 +12,7 @@ copies them into `~/.claude`. The files in `~/.claude` are installed copies. Cha
    auto-merge. I review it and merge it.
 3. Write the pull request title and description in Traditional Chinese, and keep them short:
    - what changed and why, in a few lines
-   - anything I must do after merging, such as running `install.ps1` again or restarting something
+   - anything I must do after merging, such as running the install again or restarting something
 
    This is an exception to my global rule that text in a repo stays English. Commit messages, code, comments and
    files stay English.
@@ -22,13 +22,17 @@ copies them into `~/.claude`. The files in `~/.claude` are installed copies. Cha
    - Attach the pack to the description with `archify pr attach <pr> --manifest <out>/pr-pack.receipt.json --target body`,
      after a `--dry-run`. It replaces only its own block, so the Chinese text you wrote stays.
    - If a change has nothing to draw (wording only), say so in the description instead.
-5. After I merge, `git switch main`, `git pull`, and run `install.ps1` on every machine that should get it.
+5. After I merge, `git switch main`, `git pull`, and run the install (`node install.mjs`) on every machine that should get it.
 
 ## Testing a change before it is merged
 
-`install.ps1` installs only main as it is on GitHub. To try a branch:
+`install.mjs` installs only main as it is on GitHub. To try a branch:
 
-- on this machine, run it with `-AllowUnmerged`
-- in a scratch folder, run it with `-TestRoot <folder>`, which leaves `~/.claude` alone
+- on this machine, run it with `--allow-unmerged`
+- in a scratch folder, run it with `--test-root <folder>`, which leaves `~/.claude` alone. Check the result with
+  `node scripts/check-install.mjs <folder>`.
+
+The install steps live only in `install.mjs`. `install.ps1` and `install.sh` just start it; keep them that way.
+A pull request runs the same test-root install on Windows and macOS in GitHub Actions: it must pass on both.
 
 Pinned versions (Pocock, beads, Scotty, archify) change only when I ask.
