@@ -1,0 +1,3 @@
+#!/bin/sh
+# Open the Scotty beads board; the logic is in scotty.mjs.
+exec node "$(dirname "$0")/scotty.mjs" "$@"
