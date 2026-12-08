@@ -38,7 +38,7 @@ The script installs only `main` as it is on GitHub: it stops on another branch, 
 4. Check the result in a new terminal:
    - `bd version` prints `1.3.4`.
    - `~/.claude/skills/` has `ticket-flow`, `code-tour`, `brainstorming`, `archify` and the 11 Pocock skills listed below.
-   - `~/.claude/settings.json` has a `PreCompact` hook with matcher `auto` that prints `~/.claude/compact-instructions.md`.
+   - `~/.claude/settings.json` has the hooks in `settings-hooks.json` (with `{{CLAUDE_DIR}}` replaced by the path of `~/.claude`).
    - `~/.claude/skills/archify/SKILL.md` contains `disable-model-invocation: true`, and `~/.claude/skills/ARCHIFY_VERSION.txt` names the version at the top of `install.mjs`.
    - `~/.local/bin/scotty.mjs` exists, with `scotty.cmd` next to it on Windows or `scotty` on macOS.
    - `~/.claude/claude-setup.json` names this clone and the commit installed.
@@ -50,6 +50,7 @@ Don't change the versions in `install.mjs` unless the user asks.
 
 - Get the latest setup: `git pull`, then run the install again.
 - Change the global rules or a skill: edit it in this repo on a branch and open a pull request ([AGENTS.md](AGENTS.md) has the steps). After it is merged, pull and install on each machine. `main` accepts changes only through pull requests.
+- Add or change a hook: edit `settings-hooks.json`, in the same shape as the `hooks` key of `settings.json`. `{{CLAUDE_DIR}}` stands for `~/.claude`.
 - Never edit the copies in `~/.claude`. If one was edited anyway, the install stops and names it: move the edit into this repo, or run again with `--overwrite-local-edits` to discard it (the old copies go to `~/.claude/backups/`).
 - Try a branch before merging: `node install.mjs --allow-unmerged` on this machine, or `--test-root <folder>` to leave `~/.claude` alone. GitHub Actions runs the whole install into a test root on Windows and macOS for every pull request.
 - `install.ps1` still takes the old `-TestRoot`, `-AllowUnmerged` and `-OverwriteLocalEdits` spellings.
@@ -62,7 +63,8 @@ Don't change the versions in `install.mjs` unless the user asks.
 | What | Where | Version |
 |---|---|---|
 | Global rules (`CLAUDE.md`) | `~/.claude/CLAUDE.md` | this repo |
-| Auto-compact instructions (`compact-instructions.md`) | `~/.claude/compact-instructions.md`, printed by a `PreCompact` hook (matcher `auto`) that the install adds to `~/.claude/settings.json`; the rest of that file is left as it is | this repo |
+| Auto-compact instructions (`compact-instructions.md`) | `~/.claude/compact-instructions.md`, printed by the `PreCompact` hook (matcher `auto`) in `settings-hooks.json` | this repo |
+| Hooks (`settings-hooks.json`) | merged into `~/.claude/settings.json`: the hooks installed last time (named in `claude-setup.json`) are replaced, the rest of the file is left as it is | this repo |
 | `ticket-flow` skill | `~/.claude/skills/ticket-flow/` | this repo |
 | `code-tour` skill | `~/.claude/skills/code-tour/` | this repo |
 | `brainstorming` skill | `~/.claude/skills/brainstorming/` | this repo, adapted from obra/superpowers `22f0b46` (see its `UPSTREAM.md`) |

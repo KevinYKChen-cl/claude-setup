@@ -197,7 +197,7 @@ async function main() {
   const recordFile = path.join(CLAUDE_DIR, 'claude-setup.json');
   const record = fs.existsSync(recordFile) ? JSON.parse(fs.readFileSync(recordFile, 'utf8')) : null;
   if (record?.commit && record.commit !== head) {
-    const stat = git('diff', '--stat', record.commit, head, '--', 'CLAUDE.md', COMPACT_FILE, 'skills', 'install.mjs', 'bin');
+    const stat = git('diff', '--stat', record.commit, head, '--', 'CLAUDE.md', COMPACT_FILE, 'settings-hooks.json', 'skills', 'install.mjs', 'bin');
     if (stat) {
       console.log(`Changed since the last install (${record.commit.slice(0, 7)}):`);
       stat.split('\n').forEach((l) => console.log(`  ${l}`));
@@ -253,7 +253,7 @@ async function main() {
   }
   done.push(managed.map((m) => m.name).join(', '));
 
-  installCompactHook();
+  const installedHooks = installHooks(record?.hooks);
   await installArchify();
   installPocock();
   await installBd();
@@ -266,6 +266,7 @@ async function main() {
   fs.writeFileSync(recordFile, `${JSON.stringify({
     repo: REPO, remote: git('remote', 'get-url', 'origin'), branch, commit: head,
     installedAt: new Date().toISOString().slice(0, 19), installs: managed.map((m) => m.name),
+    hooks: installedHooks,
   }, null, 2)}\n`);
   console.log(`wrote ${recordFile}`);
 
@@ -275,11 +276,14 @@ async function main() {
   console.log('Start a new Claude Code session to pick up the rules and skills. In a repo, type /ticket-flow; to explain a repo or a change, type /code-tour.');
 }
 
-function installCompactHook() {
-  step('Auto-compact hook');
-  // A PreCompact hook for auto compaction only: it prints the instructions file, and Claude Code adds that text to
-  // the summary request. A manual /compact keeps the user's own instructions. settings.json is the user's file, so
-  // only this one hook is added or updated; everything else in it stays as it is.
+function installHooks(previous) {
+  step('Hooks from settings-hooks.json');
+  // settings-hooks.json holds hooks in the same shape as the "hooks" key of settings.json. {{CLAUDE_DIR}} becomes
+  // ~/.claude with forward slashes, which work in bash and PowerShell, whichever runs the hook. settings.json is the
+  // user's file: only the hooks this repo installed last time (named in the record) are removed and the current ones
+  // added; everything else in it stays as it is.
+  const claudeDir = CLAUDE_DIR.split(path.sep).join('/');
+  const wanted = JSON.parse(fs.readFileSync(path.join(REPO, 'settings-hooks.json'), 'utf8').replaceAll('{{CLAUDE_DIR}}', claudeDir));
   const settingsFile = path.join(CLAUDE_DIR, 'settings.json');
   let settings = {};
   if (fs.existsSync(settingsFile)) {
@@ -289,20 +293,44 @@ function installCompactHook() {
       stop([`Stopped: ${settingsFile} is not valid JSON (${e.message}).`, 'Fix it, then run the install again.']);
     }
   }
-  // Forward slashes work in bash and PowerShell, whichever runs the hook.
-  const command = `cat "${path.join(CLAUDE_DIR, COMPACT_FILE).split(path.sep).join('/')}"`;
+  const before = JSON.stringify(settings);
   const hooks = (settings.hooks ??= {});
-  const groups = (hooks.PreCompact ??= []);
-  const ours = groups.flatMap((g) => g.hooks ?? []).find((h) => h.type === 'command' && h.command?.includes(COMPACT_FILE));
-  if (ours?.command === command) {
-    console.log('already set');
-    return;
+
+  const installedBefore = (event, matcher, h) => (previous ?? []).some((p) => p.event === event && p.matcher === matcher && p.command === h.command);
+  for (const [event, groups] of Object.entries(hooks)) {
+    hooks[event] = groups.filter((g) => {
+      const had = (g.hooks ?? []).length;
+      g.hooks = (g.hooks ?? []).filter((h) => !installedBefore(event, g.matcher ?? '', h));
+      return g.hooks.length > 0 || had === 0;
+    });
+    if (hooks[event].length === 0) delete hooks[event];
   }
-  if (ours) ours.command = command;
-  else groups.push({ matcher: 'auto', hooks: [{ type: 'command', command }] });
-  fs.writeFileSync(settingsFile, `${JSON.stringify(settings, null, 2)}\n`);
-  done.push('auto-compact hook');
-  console.log(`${ours ? 'updated' : 'added'} the PreCompact hook in ${settingsFile}`);
+
+  const installed = [];
+  for (const [event, groups] of Object.entries(wanted)) {
+    for (const g of groups) {
+      const matcher = g.matcher ?? '';
+      const list = (hooks[event] ??= []);
+      let group = list.find((x) => (x.matcher ?? '') === matcher);
+      if (!group) list.push((group = { ...(g.matcher !== undefined && { matcher: g.matcher }), hooks: [] }));
+      for (const h of g.hooks) {
+        if (!group.hooks.some((x) => x.type === h.type && x.command === h.command)) group.hooks.push(h);
+        installed.push({ event, matcher, command: h.command });
+      }
+    }
+  }
+  if (Object.keys(hooks).length === 0) delete settings.hooks;
+
+  if (JSON.stringify(settings) === before) {
+    console.log('already set');
+  } else {
+    fs.writeFileSync(settingsFile, `${JSON.stringify(settings, null, 2)}
+`);
+    done.push('hooks');
+    console.log(`updated ${settingsFile}`);
+  }
+  installed.forEach((h) => console.log(`  ${h.event}${h.matcher ? ` (${h.matcher})` : ''}: ${h.command}`));
+  return installed;
 }
 
 async function installArchify() {

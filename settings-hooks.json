@@ -1,0 +1,13 @@
+{
+  "PreCompact": [
+    {
+      "matcher": "auto",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "cat \"{{CLAUDE_DIR}}/compact-instructions.md\""
+        }
+      ]
+    }
+  ]
+}

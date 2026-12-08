@@ -20,9 +20,17 @@ const exists = (p) => fs.existsSync(p);
 expect(exists(path.join(home, '.claude', 'CLAUDE.md')), 'CLAUDE.md');
 expect(exists(path.join(home, '.claude', 'compact-instructions.md')), 'compact-instructions.md');
 const settings = path.join(home, '.claude', 'settings.json');
-const preCompact = exists(settings) ? JSON.parse(fs.readFileSync(settings, 'utf8')).hooks?.PreCompact ?? [] : [];
-expect(preCompact.some((g) => g.matcher === 'auto' && g.hooks?.some((h) => h.command?.includes('compact-instructions.md'))),
-  'PreCompact hook in settings.json');
+const hooks = exists(settings) ? JSON.parse(fs.readFileSync(settings, 'utf8')).hooks ?? {} : {};
+const claudeDir = path.join(home, '.claude').split(path.sep).join('/');
+const wanted = JSON.parse(fs.readFileSync(new URL('../settings-hooks.json', import.meta.url), 'utf8').replaceAll('{{CLAUDE_DIR}}', claudeDir));
+for (const [event, groups] of Object.entries(wanted)) {
+  for (const g of groups) {
+    for (const h of g.hooks) {
+      expect((hooks[event] ?? []).some((x) => (x.matcher ?? '') === (g.matcher ?? '') && x.hooks?.some((y) => y.command === h.command)),
+        `${event} hook in settings.json: ${h.command}`);
+    }
+  }
+}
 for (const s of ['ticket-flow', 'code-tour', 'brainstorming', 'archify', 'grilling', 'implement-spec', 'to-tickets']) {
   expect(exists(path.join(skills, s, 'SKILL.md')), `skills/${s}/SKILL.md`);
 }
