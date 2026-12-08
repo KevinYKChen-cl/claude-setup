@@ -38,6 +38,7 @@ The script installs only `main` as it is on GitHub: it stops on another branch, 
 4. Check the result in a new terminal:
    - `bd version` prints `1.3.4`.
    - `~/.claude/skills/` has `ticket-flow`, `code-tour`, `brainstorming`, `archify` and the 11 Pocock skills listed below.
+   - `~/.claude/settings.json` has a `PreCompact` hook with matcher `auto` that prints `~/.claude/compact-instructions.md`.
    - `~/.claude/skills/archify/SKILL.md` contains `disable-model-invocation: true`, and `~/.claude/skills/ARCHIFY_VERSION.txt` names the version at the top of `install.mjs`.
    - `~/.local/bin/scotty.mjs` exists, with `scotty.cmd` next to it on Windows or `scotty` on macOS.
    - `~/.claude/claude-setup.json` names this clone and the commit installed.
@@ -61,6 +62,7 @@ Don't change the versions in `install.mjs` unless the user asks.
 | What | Where | Version |
 |---|---|---|
 | Global rules (`CLAUDE.md`) | `~/.claude/CLAUDE.md` | this repo |
+| Auto-compact instructions (`compact-instructions.md`) | `~/.claude/compact-instructions.md`, printed by a `PreCompact` hook (matcher `auto`) that the install adds to `~/.claude/settings.json`; the rest of that file is left as it is | this repo |
 | `ticket-flow` skill | `~/.claude/skills/ticket-flow/` | this repo |
 | `code-tour` skill | `~/.claude/skills/code-tour/` | this repo |
 | `brainstorming` skill | `~/.claude/skills/brainstorming/` | this repo, adapted from obra/superpowers `22f0b46` (see its `UPSTREAM.md`) |

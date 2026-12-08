@@ -18,6 +18,11 @@ const expect = (ok, what) => { if (!ok) problems.push(what); };
 const exists = (p) => fs.existsSync(p);
 
 expect(exists(path.join(home, '.claude', 'CLAUDE.md')), 'CLAUDE.md');
+expect(exists(path.join(home, '.claude', 'compact-instructions.md')), 'compact-instructions.md');
+const settings = path.join(home, '.claude', 'settings.json');
+const preCompact = exists(settings) ? JSON.parse(fs.readFileSync(settings, 'utf8')).hooks?.PreCompact ?? [] : [];
+expect(preCompact.some((g) => g.matcher === 'auto' && g.hooks?.some((h) => h.command?.includes('compact-instructions.md'))),
+  'PreCompact hook in settings.json');
 for (const s of ['ticket-flow', 'code-tour', 'brainstorming', 'archify', 'grilling', 'implement-spec', 'to-tickets']) {
   expect(exists(path.join(skills, s, 'SKILL.md')), `skills/${s}/SKILL.md`);
 }
