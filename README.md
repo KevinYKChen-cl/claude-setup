@@ -1,6 +1,6 @@
 # claude-setup
 
-My Claude Code setup for Windows and macOS: global rules, the `ticket-flow` and `code-tour` skills, the ticket workflow built on Pocock skills, beads and the Scotty board, and archify for `code-tour`. One script installs all of it.
+My Claude Code setup for Windows and macOS: global rules, the `ticket-flow`, `code-tour` and `brainstorming` skills, the ticket workflow built on Pocock skills, beads and the Scotty board, and archify for `code-tour`. One script installs all of it.
 
 ## Install on a new machine
 
@@ -37,7 +37,7 @@ The script installs only `main` as it is on GitHub: it stops on another branch, 
    - Scotty is running: ask the user to close the board.
 4. Check the result in a new terminal:
    - `bd version` prints `1.3.4`.
-   - `~/.claude/skills/` has `ticket-flow`, `code-tour`, `archify` and the 11 Pocock skills listed below.
+   - `~/.claude/skills/` has `ticket-flow`, `code-tour`, `brainstorming`, `archify` and the 11 Pocock skills listed below.
    - `~/.claude/skills/archify/SKILL.md` contains `disable-model-invocation: true`, and `~/.claude/skills/ARCHIFY_VERSION.txt` names the version at the top of `install.mjs`.
    - `~/.local/bin/scotty.mjs` exists, with `scotty.cmd` next to it on Windows or `scotty` on macOS.
    - `~/.claude/claude-setup.json` names this clone and the commit installed.
@@ -63,6 +63,7 @@ Don't change the versions in `install.mjs` unless the user asks.
 | Global rules (`CLAUDE.md`) | `~/.claude/CLAUDE.md` | this repo |
 | `ticket-flow` skill | `~/.claude/skills/ticket-flow/` | this repo |
 | `code-tour` skill | `~/.claude/skills/code-tour/` | this repo |
+| `brainstorming` skill | `~/.claude/skills/brainstorming/` | this repo, adapted from obra/superpowers `22f0b46` (see its `UPSTREAM.md`) |
 | Install record | `~/.claude/claude-setup.json`: where this clone is, and the commit installed | written by the install |
 | Pocock skills | `~/.claude/skills/<name>/` | mattpocock/skills `4ae2317` (2026-10-31) |
 | archify | `~/.claude/skills/archify/`, manual only (`disable-model-invocation: true`) | v3.3.2, SHA-256 checked |
@@ -76,6 +77,7 @@ On Windows, `~/.local/bin` is added to your user PATH if it isn't there yet. On 
 ## Using the workflow
 
 - In a repo, type `/ticket-flow` in Claude Code. The first time, it sets the repo up in personal mode: tickets stay on your machine and nothing is committed to the team's repo. After that, it tells you which step you are at and the exact command to type next.
+- Before building something new, ask Claude to brainstorm it (or type `/brainstorming`). It asks one question at a time, lays out approaches, and writes a design doc to `docs/specs/` before any code. Then `/to-spec` takes it into the ticket flow.
 - Type `scotty` in a terminal at the repo root to open the board at http://127.0.0.1:3197.
 - Type `/code-tour repo <path>` to get one clickable page that explains how a repo works: a source-backed overview that drills down into sequence diagrams, with a story that shows the key code. `/code-tour pr <branch> [base]` explains what a branch or pull request changed, with a before-and-after diff.
 - archify loads only when `code-tour` uses it or you type `/archify`, so its long description stays out of every session.

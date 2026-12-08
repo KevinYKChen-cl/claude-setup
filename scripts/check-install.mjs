@@ -18,7 +18,7 @@ const expect = (ok, what) => { if (!ok) problems.push(what); };
 const exists = (p) => fs.existsSync(p);
 
 expect(exists(path.join(home, '.claude', 'CLAUDE.md')), 'CLAUDE.md');
-for (const s of ['ticket-flow', 'code-tour', 'archify', 'grilling', 'implement-spec', 'to-tickets']) {
+for (const s of ['ticket-flow', 'code-tour', 'brainstorming', 'archify', 'grilling', 'implement-spec', 'to-tickets']) {
   expect(exists(path.join(skills, s, 'SKILL.md')), `skills/${s}/SKILL.md`);
 }
 const archify = path.join(skills, 'archify', 'SKILL.md');
