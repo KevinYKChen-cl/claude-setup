@@ -3,10 +3,10 @@ name: install
 
 on:
   pull_request:
-    paths: ['install.mjs', 'install.ps1', 'install.sh', 'bin/**', 'skills/**', 'CLAUDE.md', 'scripts/check-install.mjs', '.github/workflows/install.yml']
+    paths: ['install.mjs', 'install.ps1', 'install.sh', 'bin/**', 'skills/**', 'CLAUDE.md', 'compact-instructions.md', 'scripts/check-install.mjs', '.github/workflows/install.yml']
   push:
     branches: [main]
-    paths: ['install.mjs', 'install.ps1', 'install.sh', 'bin/**', 'skills/**', 'CLAUDE.md', 'scripts/check-install.mjs', '.github/workflows/install.yml']
+    paths: ['install.mjs', 'install.ps1', 'install.sh', 'bin/**', 'skills/**', 'CLAUDE.md', 'compact-instructions.md', 'scripts/check-install.mjs', '.github/workflows/install.yml']
   workflow_dispatch:
 
 permissions:

@@ -62,6 +62,7 @@ const CLAUDE_DIR = path.join(HOME, '.claude');
 const SKILLS_DIR = path.join(CLAUDE_DIR, 'skills');
 const BIN_DIR = path.join(HOME, '.local', 'bin');
 const SCOTTY_DIR = IS_WINDOWS ? path.join(APP_DIR, 'Programs', 'bead-me-up-scotty') : path.join(APP_DIR, 'bead-me-up-scotty');
+const COMPACT_FILE = 'compact-instructions.md';
 const done = [];
 
 // ---------------------------------------------------------------- helpers
@@ -196,7 +197,7 @@ async function main() {
   const recordFile = path.join(CLAUDE_DIR, 'claude-setup.json');
   const record = fs.existsSync(recordFile) ? JSON.parse(fs.readFileSync(recordFile, 'utf8')) : null;
   if (record?.commit && record.commit !== head) {
-    const stat = git('diff', '--stat', record.commit, head, '--', 'CLAUDE.md', 'skills', 'install.mjs', 'bin');
+    const stat = git('diff', '--stat', record.commit, head, '--', 'CLAUDE.md', COMPACT_FILE, 'skills', 'install.mjs', 'bin');
     if (stat) {
       console.log(`Changed since the last install (${record.commit.slice(0, 7)}):`);
       stat.split('\n').forEach((l) => console.log(`  ${l}`));
@@ -205,8 +206,9 @@ async function main() {
     }
   }
 
-  // The files this repo installs: the global rules and every folder in skills/.
+  // The files this repo installs: the global rules, the auto-compact instructions and every folder in skills/.
   const managed = [{ name: 'CLAUDE.md', source: path.join(REPO, 'CLAUDE.md'), target: path.join(CLAUDE_DIR, 'CLAUDE.md') }];
+  managed.push({ name: COMPACT_FILE, source: path.join(REPO, COMPACT_FILE), target: path.join(CLAUDE_DIR, COMPACT_FILE) });
   for (const e of fs.readdirSync(path.join(REPO, 'skills'), { withFileTypes: true })) {
     if (e.isDirectory()) managed.push({ name: `skills/${e.name}`, source: path.join(REPO, 'skills', e.name), target: path.join(SKILLS_DIR, e.name) });
   }
@@ -251,6 +253,7 @@ async function main() {
   }
   done.push(managed.map((m) => m.name).join(', '));
 
+  installCompactHook();
   await installArchify();
   installPocock();
   await installBd();
@@ -270,6 +273,36 @@ async function main() {
   console.log(done.length ? `Installed or updated: ${done.join(', ')}` : 'Everything was already up to date.');
   if (pathChanged) console.log('Open a new terminal so bd and scotty are found.');
   console.log('Start a new Claude Code session to pick up the rules and skills. In a repo, type /ticket-flow; to explain a repo or a change, type /code-tour.');
+}
+
+function installCompactHook() {
+  step('Auto-compact hook');
+  // A PreCompact hook for auto compaction only: it prints the instructions file, and Claude Code adds that text to
+  // the summary request. A manual /compact keeps the user's own instructions. settings.json is the user's file, so
+  // only this one hook is added or updated; everything else in it stays as it is.
+  const settingsFile = path.join(CLAUDE_DIR, 'settings.json');
+  let settings = {};
+  if (fs.existsSync(settingsFile)) {
+    try {
+      settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+    } catch (e) {
+      stop([`Stopped: ${settingsFile} is not valid JSON (${e.message}).`, 'Fix it, then run the install again.']);
+    }
+  }
+  // Forward slashes work in bash and PowerShell, whichever runs the hook.
+  const command = `cat "${path.join(CLAUDE_DIR, COMPACT_FILE).split(path.sep).join('/')}"`;
+  const hooks = (settings.hooks ??= {});
+  const groups = (hooks.PreCompact ??= []);
+  const ours = groups.flatMap((g) => g.hooks ?? []).find((h) => h.type === 'command' && h.command?.includes(COMPACT_FILE));
+  if (ours?.command === command) {
+    console.log('already set');
+    return;
+  }
+  if (ours) ours.command = command;
+  else groups.push({ matcher: 'auto', hooks: [{ type: 'command', command }] });
+  fs.writeFileSync(settingsFile, `${JSON.stringify(settings, null, 2)}\n`);
+  done.push('auto-compact hook');
+  console.log(`${ours ? 'updated' : 'added'} the PreCompact hook in ${settingsFile}`);
 }
 
 async function installArchify() {
