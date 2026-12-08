@@ -1,3 +1,3 @@
 @echo off
-rem Open the Scotty beads board; see scotty.ps1.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scotty.ps1" %*
+rem Open the Scotty beads board; the logic is in scotty.mjs.
+node "%~dp0scotty.mjs" %*
