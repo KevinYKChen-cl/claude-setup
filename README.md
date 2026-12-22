@@ -81,7 +81,7 @@ On Windows, `~/.local/bin` is added to your user PATH if it isn't there yet. On 
 ## Using the workflow
 
 - In a repo, type `/ticket-flow` in Claude Code. The first time, it sets the repo up in personal mode: tickets stay on your machine and nothing is committed to the team's repo. After that, it tells you which step you are at and the exact command to type next.
-- Before building something new, ask Claude to brainstorm it (or type `/brainstorming`). It asks one question at a time, lays out approaches, and writes a design doc to `docs/specs/` before any code. Then `/to-spec` takes it into the ticket flow.
+- Before building something new, type `/brainstorming <what you want>`. It never starts on its own. It asks one question at a time, lays out approaches, and writes a design doc to `docs/specs/` before any code. Then `/to-spec` takes it into the ticket flow.
 - Type `scotty` in a terminal at the repo root to open the board at http://127.0.0.1:3197.
 - Type `/code-tour repo <path>` to get one clickable page that explains how a repo works: a source-backed overview that drills down into sequence diagrams, with a story that shows the key code. `/code-tour pr <branch> [base]` explains what a branch or pull request changed, with a before-and-after diff.
 - archify loads only when `code-tour` uses it or you type `/archify`, so its long description stays out of every session.
