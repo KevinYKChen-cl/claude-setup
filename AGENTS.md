@@ -1,8 +1,14 @@
 # Working in this repo
 
-This repo is the source of my Claude Code setup: `CLAUDE.md`, the skills in `skills/`, and `install.mjs`, which
-copies them into `~/.claude`. The files in `~/.claude` are installed copies. Change them here, never there:
-the install refuses to replace a copy that was edited in place.
+This repo is the source of my Claude Code setup: the global rules, the skills in `skills/`, and `install.mjs`, which
+copies them into `~/.claude`. Codex gets the shared rules too. The installed files are copies. Change them here,
+never there: the install refuses to replace a copy that was edited in place.
+
+The global rules are two files:
+
+- `shared.md`: the rules for both Claude Code and Codex, and the only place to edit them. It is installed as
+  `~/.claude/shared.md` and, on a machine that has Codex, as `~/.codex/AGENTS.md` (in `CODEX_HOME` if that is set).
+- `CLAUDE.md`: imports `shared.md` on its first line, then holds the rules only Claude Code needs.
 
 ## Changing anything
 
@@ -29,8 +35,9 @@ the install refuses to replace a copy that was edited in place.
 `install.mjs` installs only main as it is on GitHub. To try a branch:
 
 - on this machine, run it with `--allow-unmerged`
-- in a scratch folder, run it with `--test-root <folder>`, which leaves `~/.claude` alone. Check the result with
-  `node scripts/check-install.mjs <folder>`.
+- in a scratch folder, run it with `--test-root <folder>`, which leaves `~/.claude` and `~/.codex` alone. Check the
+  result with `node scripts/check-install.mjs <folder>`, then `node scripts/test-rules-install.mjs <folder>` for how
+  the shared rules are installed.
 
 The install steps live only in `install.mjs`. `install.ps1` and `install.sh` just start it; keep them that way.
 A pull request runs the same test-root install on Windows and macOS in GitHub Actions: it must pass on both.

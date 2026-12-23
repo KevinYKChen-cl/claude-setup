@@ -1,19 +1,8 @@
-# 全域規則
+@shared.md
 
-- 用繁體中文回覆。程式碼、識別字、檔案路徑和 repo 裡的文字維持英文。
-- 回覆要短：先給結論，只補需要動手的細節。不要講背景，也不要列一長串選項。
-- 不要自己 merge PR：不用 `gh pr merge`，不在本機 merge 後 push，也不開 auto-merge。開 PR、修 review 意見、push，merge 留給使用者。
+# Claude Code 專用
 
-## 開發流程的固定要求
-- grill 時，需求問完後也要確認模組怎麼切、介面長怎樣，寫成 ADR。
-- 拆票時，如果有幾張票要同時做、又會改到同樣的檔案，第一張票先做地基：新專案是建好模組和介面；既有專案是先 prefactor，把這次要改的地方整理出清楚的模組或介面。其他票盡量只動自己的檔案。功能小、現有結構夠用、或打算依序做時，不用加地基票。
-
-## 修問題、加規則、調 harness 時
-目標是在沒看過的樣本也有效，不要 overfit 手上的樣本。
-- 找共同原因，用通用的解法處理，不要一個問題補一條規則。換一批樣本就沒用的規則不要加。
-- 涉及語意的判斷交給模型，prompt 寫判斷標準，不要列遇過的錯誤。程式只檢查有明確對錯的條件，不要比對特定的詞、標點或畫面。
-- 調整用和驗證用的樣本要分開。沒用驗證樣本測過，就回報「還沒驗證通用性」。
-- 不要自己發明需求或限制。修法不能違反既有規則和過去的決定；技術上必要的可以加，回報時說明原因。
+- 設計新專案或大改架構時，先用 `codebase-design` skill；小改動不用。
 
 ## 個人設定
-- `~/.claude/CLAUDE.md` 和 claude-setup 裝進 `~/.claude/skills/` 的 skill 都是副本，不要直接改。要改就到 claude-setup repo 改：位置寫在 `~/.claude/claude-setup.json` 的 `repo`，流程照那個 repo 的 `AGENTS.md`（開分支、commit、開 PR，merge 留給使用者）。
+- `~/.claude/CLAUDE.md`、`~/.claude/shared.md`、`~/.codex/AGENTS.md` 和 claude-setup 裝進 `~/.claude/skills/` 的 skill 都是副本，不要直接改。要改就到 claude-setup repo 改：位置寫在 `~/.claude/claude-setup.json` 的 `repo`，流程照那個 repo 的 `AGENTS.md`（開分支、commit、開 PR，merge 留給使用者）。

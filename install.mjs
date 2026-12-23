@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Install my Claude Code setup on this machine (Windows or macOS). Safe to run again: finished parts are skipped.
+// Install my Claude Code setup, and the global rules Codex shares with it, on this machine (Windows or macOS).
+// Safe to run again: finished parts are skipped.
 // The one copy of the install logic; install.ps1 and install.sh only check for Node and call this.
 //   node install.mjs
 //   node install.mjs --test-root <dir>         install into a test folder instead of the real home
@@ -63,6 +64,8 @@ const SKILLS_DIR = path.join(CLAUDE_DIR, 'skills');
 const BIN_DIR = path.join(HOME, '.local', 'bin');
 const SCOTTY_DIR = IS_WINDOWS ? path.join(APP_DIR, 'Programs', 'bead-me-up-scotty') : path.join(APP_DIR, 'bead-me-up-scotty');
 const COMPACT_FILE = 'compact-instructions.md';
+// Codex reads its global rules from CODEX_HOME, ~/.codex unless set. A test install never leaves the test folder.
+const CODEX_DIR = !TEST_ROOT && process.env.CODEX_HOME ? path.resolve(process.env.CODEX_HOME) : path.join(HOME, '.codex');
 const done = [];
 
 // ---------------------------------------------------------------- helpers
@@ -197,7 +200,7 @@ async function main() {
   const recordFile = path.join(CLAUDE_DIR, 'claude-setup.json');
   const record = fs.existsSync(recordFile) ? JSON.parse(fs.readFileSync(recordFile, 'utf8')) : null;
   if (record?.commit && record.commit !== head) {
-    const stat = git('diff', '--stat', record.commit, head, '--', 'CLAUDE.md', COMPACT_FILE, 'settings-hooks.json', 'skills', 'install.mjs', 'bin');
+    const stat = git('diff', '--stat', record.commit, head, '--', 'CLAUDE.md', 'shared.md', COMPACT_FILE, 'settings-hooks.json', 'skills', 'install.mjs', 'bin');
     if (stat) {
       console.log(`Changed since the last install (${record.commit.slice(0, 7)}):`);
       stat.split('\n').forEach((l) => console.log(`  ${l}`));
@@ -207,31 +210,35 @@ async function main() {
   }
 
   // The files this repo installs: the global rules, the auto-compact instructions and every folder in skills/.
-  const managed = [{ name: 'CLAUDE.md', source: path.join(REPO, 'CLAUDE.md'), target: path.join(CLAUDE_DIR, 'CLAUDE.md') }];
-  managed.push({ name: COMPACT_FILE, source: path.join(REPO, COMPACT_FILE), target: path.join(CLAUDE_DIR, COMPACT_FILE) });
+  // repoPath is where a copy comes from in this repo, when that is not its name.
+  const managed = ['CLAUDE.md', 'shared.md', COMPACT_FILE].map((name) => ({ name, source: path.join(REPO, name), target: path.join(CLAUDE_DIR, name) }));
+  // CLAUDE.md imports shared.md with @shared.md. Codex has no such import, so its AGENTS.md is a copy of shared.md.
+  const hasCodex = fs.existsSync(CODEX_DIR);
+  if (hasCodex) managed.push({ name: 'codex/AGENTS.md', repoPath: 'shared.md', source: path.join(REPO, 'shared.md'), target: path.join(CODEX_DIR, 'AGENTS.md') });
   for (const e of fs.readdirSync(path.join(REPO, 'skills'), { withFileTypes: true })) {
     if (e.isDirectory()) managed.push({ name: `skills/${e.name}`, source: path.join(REPO, 'skills', e.name), target: path.join(SKILLS_DIR, e.name) });
   }
 
   step('Installed copies edited in place');
-  // A copy in ~/.claude whose content was never committed here was edited there. Installing would replace it, so
-  // stop and say which, unless told to overwrite. Edits belong in this repo (AGENTS.md says how).
+  // A copy whose content was never committed here was edited there, or was there before this install (a Codex
+  // AGENTS.md of the user's own). Installing would replace it, so stop and say which, unless told to overwrite.
+  // Edits belong in this repo (AGENTS.md says how). This install writes no links, so a link is never its own copy.
   const edited = [];
   for (const m of managed) {
     if (!fs.existsSync(m.target)) continue;
     if (fs.statSync(m.target).isDirectory()) {
       for (const f of listFiles(m.target)) {
         const rel = path.relative(m.target, f).split(path.sep).join('/');
-        if (!isCommitted(f, `${m.name}/${rel}`)) edited.push(`${m.name}/${rel}`);
+        if (!isCommitted(f, `${m.name}/${rel}`)) edited.push(f);
       }
-    } else if (!isCommitted(m.target, m.name)) {
-      edited.push(m.name);
+    } else if (fs.lstatSync(m.target).isSymbolicLink() || !isCommitted(m.target, m.repoPath ?? m.name)) {
+      edited.push(m.target);
     }
   }
   if (edited.length) {
     if (!OVERWRITE_LOCAL_EDITS) {
-      stop(['Stopped: these installed files in ~/.claude differ from anything committed to this repo:', ...edited.map((e) => `  ${e}`),
-        'To keep an edit, make it in this repo (branch and PR, see AGENTS.md), then install again.',
+      stop(['Stopped: the install would replace these files, but they were edited in place or were not written by it:', ...edited.map((e) => `  ${e}`),
+        'To keep what they say, put it in this repo (branch and PR, see AGENTS.md), then install again.',
         'To discard them, run again with --overwrite-local-edits; they are backed up first.']);
     }
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
@@ -248,9 +255,15 @@ async function main() {
   step('Global rules and skills from this repo');
   for (const m of managed) {
     if (fs.statSync(m.source).isDirectory()) copyFolder(m.source, m.target);
-    else fs.copyFileSync(m.source, m.target);
+    else {
+      fs.rmSync(m.target, { force: true }); // replace a link, don't write through it
+      fs.copyFileSync(m.source, m.target);
+    }
     console.log(`installed ${m.name}`);
   }
+  if (!hasCodex) console.log(`skipped codex/AGENTS.md: no Codex home folder (${CODEX_DIR}). Run this again after installing Codex.`);
+  const override = path.join(CODEX_DIR, 'AGENTS.override.md');
+  if (fs.existsSync(override)) warn(`Warning: Codex reads ${override} instead of AGENTS.md, so it will not see the shared rules. Remove or merge that file to use them.`);
   done.push(managed.map((m) => m.name).join(', '));
 
   const installedHooks = installHooks(record?.hooks);
@@ -273,6 +286,7 @@ async function main() {
   step('Done');
   console.log(done.length ? `Installed or updated: ${done.join(', ')}` : 'Everything was already up to date.');
   if (pathChanged) console.log('Open a new terminal so bd and scotty are found.');
+  if (hasCodex) console.log('Start a new Codex session to pick up the global rules.');
   console.log('Start a new Claude Code session to pick up the rules and skills. In a repo, type /ticket-flow; to explain a repo or a change, type /code-tour.');
 }
 
