@@ -41,6 +41,8 @@ Pick the step for each open epic:
 | some closed, some open or in progress | implementation is running or stopped halfway; if no session is running it, `/implement-spec <epic>` again |
 | all child tickets closed | finish by hand (below) |
 
+When `/to-tickets` splits an epic and several tickets will run at the same time and touch the same files, one ticket goes first that tidies the shared part, and it blocks the others.
+
 Finishing by hand, after all tickets are closed:
 
 1. Run the result myself on the integration branch; tests passing is not enough.

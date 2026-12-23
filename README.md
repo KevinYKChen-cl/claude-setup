@@ -1,6 +1,6 @@
 # claude-setup
 
-My Claude Code setup for Windows and macOS: global rules, the `ticket-flow`, `code-tour` and `brainstorming` skills, the ticket workflow built on Pocock skills, beads and the Scotty board, and archify for `code-tour`. One script installs all of it.
+My Claude Code setup for Windows and macOS: global rules (shared with Codex), the `ticket-flow`, `code-tour` and `brainstorming` skills, the ticket workflow built on Pocock skills, beads and the Scotty board, and archify for `code-tour`. One script installs all of it.
 
 ## Install on a new machine
 
@@ -24,7 +24,7 @@ Both start `install.mjs`, which holds all the install steps. `node install.mjs` 
 
 Then open a new terminal and start a new Claude Code session.
 
-The script installs only `main` as it is on GitHub: it stops on another branch, with uncommitted changes, or when `main` is behind `origin/main`. It also stops if an installed copy in `~/.claude` was edited in place, and names the files (see [Update](#update)).
+The script installs only `main` as it is on GitHub: it stops on another branch, with uncommitted changes, or when `main` is behind `origin/main`. It also stops if an installed copy was edited in place, or if `~/.codex/AGENTS.md` is one you wrote yourself, and names the files (see [Update](#update)).
 
 ### If you are an agent asked to install this
 
@@ -33,10 +33,11 @@ The script installs only `main` as it is on GitHub: it stops on another branch, 
 3. If it stops, tell the user why, as it printed:
    - a missing tool: which one, and the install command it printed. Run it again after the user has installed it.
    - not on `main`, uncommitted changes, or behind `origin/main`: ask the user before switching branches or pulling.
-   - installed copies edited in place: list the files and ask the user. Don't pass `--overwrite-local-edits` on your own.
+   - installed copies edited in place, or a Codex `AGENTS.md` the install did not write: list the files and ask the user. Don't pass `--overwrite-local-edits` on your own.
    - Scotty is running: ask the user to close the board.
 4. Check the result in a new terminal:
    - `bd version` prints `1.3.4`.
+   - `~/.claude/CLAUDE.md` starts with `@shared.md`, and `~/.claude/shared.md` is next to it. If the machine has Codex, `~/.codex/AGENTS.md` (in `CODEX_HOME` if set) has the same text as `shared.md`.
    - `~/.claude/skills/` has `ticket-flow`, `code-tour`, `brainstorming`, `archify` and the 11 Pocock skills listed below.
    - `~/.claude/settings.json` has the hooks in `settings-hooks.json` (with `{{CLAUDE_DIR}}` replaced by the path of `~/.claude`).
    - `~/.claude/skills/archify/SKILL.md` contains `disable-model-invocation: true`, and `~/.claude/skills/ARCHIFY_VERSION.txt` names the version at the top of `install.mjs`.
@@ -49,10 +50,10 @@ Don't change the versions in `install.mjs` unless the user asks.
 ## Update
 
 - Get the latest setup: `git pull`, then run the install again.
-- Change the global rules or a skill: edit it in this repo on a branch and open a pull request ([AGENTS.md](AGENTS.md) has the steps). After it is merged, pull and install on each machine. `main` accepts changes only through pull requests.
+- Change the global rules or a skill: edit it in this repo (`shared.md` for rules Claude Code and Codex share, `CLAUDE.md` for Claude Code only) on a branch and open a pull request ([AGENTS.md](AGENTS.md) has the steps). After it is merged, pull and install on each machine. `main` accepts changes only through pull requests.
 - Add or change a hook: edit `settings-hooks.json`, in the same shape as the `hooks` key of `settings.json`. `{{CLAUDE_DIR}}` stands for `~/.claude`.
-- Never edit the copies in `~/.claude`. If one was edited anyway, the install stops and names it: move the edit into this repo, or run again with `--overwrite-local-edits` to discard it (the old copies go to `~/.claude/backups/`).
-- Try a branch before merging: `node install.mjs --allow-unmerged` on this machine, or `--test-root <folder>` to leave `~/.claude` alone. GitHub Actions runs the whole install into a test root on Windows and macOS for every pull request.
+- Never edit the copies in `~/.claude`, or `~/.codex/AGENTS.md`. If one was edited anyway, the install stops and names it: move the edit into this repo, or run again with `--overwrite-local-edits` to discard it (the old copies go to `~/.claude/backups/`).
+- Try a branch before merging: `node install.mjs --allow-unmerged` on this machine, or `--test-root <folder>` to leave `~/.claude` and `~/.codex` alone. GitHub Actions runs the whole install into a test root on Windows and macOS for every pull request.
 - `install.ps1` still takes the old `-TestRoot`, `-AllowUnmerged` and `-OverwriteLocalEdits` spellings.
 - Upgrade Pocock, beads or Scotty: change the version at the top of `install.mjs`. For beads, also put the SHA-256 of each platform's archive from the release's `checksums.txt`.
 - Scotty v0.4.0 pins Next.js 16.4.1, which Next.js reports as having a known security vulnerability. Its first build stops with a reminder; the install builds once more, as Next.js allows, and prints a warning. The board listens only on 127.0.0.1. Upgrade Scotty when a release with a fixed Next.js is out.
@@ -62,7 +63,8 @@ Don't change the versions in `install.mjs` unless the user asks.
 
 | What | Where | Version |
 |---|---|---|
-| Global rules (`CLAUDE.md`) | `~/.claude/CLAUDE.md` | this repo |
+| Global rules for Claude Code and Codex (`shared.md`) | `~/.claude/shared.md`, and `~/.codex/AGENTS.md` (in `CODEX_HOME` if set). The Codex copy is skipped if that folder doesn't exist, and Codex ignores it if there is an `AGENTS.override.md` beside it: the install warns | this repo |
+| Global rules for Claude Code only (`CLAUDE.md`) | `~/.claude/CLAUDE.md`, which imports `shared.md` | this repo |
 | Auto-compact instructions (`compact-instructions.md`) | `~/.claude/compact-instructions.md`, printed by the `PreCompact` hook (matcher `auto`) in `settings-hooks.json` | this repo |
 | Hooks (`settings-hooks.json`) | merged into `~/.claude/settings.json`: the hooks installed last time (named in `claude-setup.json`) are replaced, the rest of the file is left as it is | this repo |
 | `ticket-flow` skill | `~/.claude/skills/ticket-flow/` | this repo |
